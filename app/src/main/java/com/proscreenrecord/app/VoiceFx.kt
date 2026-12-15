@@ -52,7 +52,7 @@ class VoiceFx(private val rate: Int) {
     // compressor
     private var cEnv = 0f
     private val cAtk = coef(6.0); private val cRel = coef(160.0)
-    private val thrDb = -26f; private val ratio = 3.5f; private val makeupDb = 10f
+    private val thrDb = -26f; private val ratio = 3.5f; private val makeupDb = 13f
 
     // duck
     private var duck = 1f
