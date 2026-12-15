@@ -14,7 +14,7 @@
 
         <TextView android:id="@+id/lblQuality" style="@style/Label" android:layout_width="wrap_content" android:layout_height="wrap_content" />
         <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/grpQuality" android:layout_width="match_parent" android:layout_height="wrap_content" app:selectionRequired="true" app:singleSelection="true">
-            <Button android:id="@+id/qNative" style="@style/Seg" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" /> <Button android:id="@+id/q1080" style="@style/Seg" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" /> <Button android:id="@+id/q720" style="@style/Seg" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" />
+            <Button android:id="@+id/qNative" style="@style/Seg" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" /> <Button android:id="@+id/q4k" style="@style/Seg" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" /> <Button android:id="@+id/q1080" style="@style/Seg" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" /> <Button android:id="@+id/q720" style="@style/Seg" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
         <TextView android:id="@+id/lblFps" style="@style/Label" android:layout_width="wrap_content" android:layout_height="wrap_content" />
@@ -31,6 +31,14 @@
         <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/grpAfter" android:layout_width="match_parent" android:layout_height="wrap_content" app:selectionRequired="true" app:singleSelection="true">
             <Button android:id="@+id/afHome" style="@style/Seg" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" /> <Button android:id="@+id/afStay" style="@style/Seg" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/swFloat"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:textColor="@color/text"
+            android:textSize="14sp" />
 
         <TextView
             android:id="@+id/version"

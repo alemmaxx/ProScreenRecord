@@ -13,6 +13,9 @@ import android.media.MediaCodecList
 import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.media.MediaRecorder
+import android.media.audiofx.AcousticEchoCanceler
+import android.media.audiofx.AudioEffect
+import android.media.audiofx.NoiseSuppressor
 import android.media.projection.MediaProjection
 import android.os.Bundle
 import android.view.Surface
@@ -35,6 +38,7 @@ class ScreenRecorder(
     private val fps: Int,
     private val useMic: Boolean,
     private val usePhone: Boolean,
+    private val noiseCancel: Boolean,
     private val out: File,
 ) {
     companion object {
@@ -74,6 +78,7 @@ class ScreenRecorder(
     private var micRec: AudioRecord? = null
     private var micMono = false
     private var phoneRec: AudioRecord? = null
+    private val effects = mutableListOf<AudioEffect>()
 
     private var vTrack = -1
     private var aTrack = -1
@@ -100,7 +105,7 @@ class ScreenRecorder(
         // ---- video ----
         val info = encoderInfo()
         val caps = try { info?.getCapabilitiesForType(VMIME)?.videoCapabilities } catch (e: Exception) { null }
-        var bitrate = (width.toLong() * height * fps * 0.14).toInt().coerceIn(3_000_000, 24_000_000)
+        var bitrate = (width.toLong() * height * fps * 0.14).toInt().coerceIn(3_000_000, 40_000_000)
         caps?.bitrateRange?.let { bitrate = bitrate.coerceIn(it.lower, it.upper) }
 
         val fmt = MediaFormat.createVideoFormat(VMIME, width, height).apply {
@@ -158,11 +163,20 @@ class ScreenRecorder(
             } catch (e: Exception) { null }
         }
         if (useMic) {
-            micRec = buildMic(fmt(AudioFormat.CHANNEL_IN_STEREO), bufSize)
-            if (micRec == null) {
-                micRec = buildMic(fmt(AudioFormat.CHANNEL_IN_MONO), bufSize)
-                micMono = micRec != null
+            // Noise cancel: voice source (phone's own noise + echo filter), then plain mic as fallback.
+            val sources = if (noiseCancel)
+                listOf(MediaRecorder.AudioSource.VOICE_COMMUNICATION, MediaRecorder.AudioSource.MIC)
+            else listOf(MediaRecorder.AudioSource.MIC)
+            loop@ for (src in sources) {
+                micRec = buildMic(src, fmt(AudioFormat.CHANNEL_IN_STEREO), bufSize)
+                micMono = false
+                if (micRec == null) {
+                    micRec = buildMic(src, fmt(AudioFormat.CHANNEL_IN_MONO), bufSize)
+                    micMono = micRec != null
+                }
+                if (micRec != null) break@loop
             }
+            if (noiseCancel) micRec?.let { addEffects(it.audioSessionId) }
         }
         if (phoneRec == null && micRec == null) return
 
@@ -179,9 +193,18 @@ class ScreenRecorder(
         }
     }
 
-    private fun buildMic(f: AudioFormat, size: Int): AudioRecord? = try {
+    private fun addEffects(session: Int) {
+        try {
+            if (NoiseSuppressor.isAvailable()) NoiseSuppressor.create(session)?.let { it.enabled = true; effects.add(it) }
+        } catch (_: Exception) {}
+        try {
+            if (AcousticEchoCanceler.isAvailable()) AcousticEchoCanceler.create(session)?.let { it.enabled = true; effects.add(it) }
+        } catch (_: Exception) {}
+    }
+
+    private fun buildMic(source: Int, f: AudioFormat, size: Int): AudioRecord? = try {
         AudioRecord.Builder()
-            .setAudioSource(MediaRecorder.AudioSource.MIC)
+            .setAudioSource(source)
             .setAudioFormat(f)
             .setBufferSizeInBytes(size)
             .build()
@@ -338,7 +361,10 @@ class ScreenRecorder(
                 if (produced + CHUNK <= due) {
                     java.util.Arrays.fill(bufP, 0); java.util.Arrays.fill(bufM, 0)
                     if (phoneRec != null) fP.take(bufP, samples)
-                    if (micRec != null) fM.take(bufM, samples)
+                    if (micRec != null) {
+                        fM.take(bufM, samples)
+                        if (noiseCancel) gate(bufM, samples)
+                    }
                     for (i in 0 until samples) {
                         val s = bufP[i] + bufM[i]
                         outBuf[i] = s.coerceIn(-32768, 32767).toShort()
@@ -364,6 +390,27 @@ class ScreenRecorder(
             }
             drainAudio(enc, info, true)
         } catch (_: Exception) {}
+    }
+
+    private var gateGain = 1f
+
+    /** Softly lowers quiet background hiss between words. */
+    private fun gate(buf: ShortArray, n: Int) {
+        var sum = 0.0
+        for (i in 0 until n) { val v = buf[i].toDouble(); sum += v * v }
+        val rms = kotlin.math.sqrt(sum / n)
+        val target = when {
+            rms < 180 -> 0.08f
+            rms < 450 -> 0.08f + (rms.toFloat() - 180f) / 270f * 0.92f
+            else -> 1f
+        }
+        val start = gateGain
+        val end = if (target > gateGain) target else gateGain + (target - gateGain) * 0.25f
+        for (i in 0 until n) {
+            val g = start + (end - start) * i / n
+            buf[i] = (buf[i] * g).toInt().coerceIn(-32768, 32767).toShort()
+        }
+        gateGain = end
     }
 
     private fun drainAudio(enc: MediaCodec, info: MediaCodec.BufferInfo, untilEos: Boolean) {
@@ -403,6 +450,7 @@ class ScreenRecorder(
         try { phoneRec?.release() } catch (_: Exception) {}
         try { micRec?.stop() } catch (_: Exception) {}
         try { micRec?.release() } catch (_: Exception) {}
+        effects.forEach { try { it.release() } catch (_: Exception) {} }
 
         var ok = false
         synchronized(lock) {

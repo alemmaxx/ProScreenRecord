@@ -17,9 +17,13 @@ object T {
         "audio" to ("Suara" to "Audio"),
         "a_none" to ("Tiada" to "None"),
         "a_mic" to ("Mic" to "Mic"),
-        "a_phone" to ("Phone" to "Phone"),
-        "a_both" to ("Mic + Phone" to "Mic + Phone"),
-        "audio_hint" to ("Sesetengah app sekat bunyi" to "Some apps block audio"),
+        "a_phone" to ("Bunyi Phone" to "Phone Sound"),
+        "a_both" to ("Mic + Bunyi Phone" to "Mic + Phone Sound"),
+        "noise" to ("Kurangkan bunyi bising" to "Noise cancel"),
+        "float" to ("Butang terapung" to "Floating button"),
+        "float_q" to ("Benarkan butang terapung atas app lain?" to "Allow floating button over other apps?"),
+        "open_settings" to ("Buka tetapan" to "Open settings"),
+        "skip" to ("Langkau" to "Skip"),
         "pause" to ("Jeda" to "Pause"),
         "resume" to ("Sambung" to "Resume"),
         "stop" to ("Berhenti" to "Stop"),
@@ -68,7 +72,17 @@ object Prefs {
     fun audio(c: Context) = sp(c).getInt("audio", A_BOTH)
     fun setAudio(c: Context, v: Int) = sp(c).edit().putInt("audio", v).apply()
 
-    /** 0 = native, 1 = 1080p, 2 = 720p */
+    fun noise(c: Context) = sp(c).getBoolean("noise", true)
+    fun setNoise(c: Context, v: Boolean) = sp(c).edit().putBoolean("noise", v).apply()
+
+    fun floating(c: Context) = sp(c).getBoolean("floating", true)
+    fun setFloating(c: Context, v: Boolean) = sp(c).edit().putBoolean("floating", v).apply()
+
+    fun floatX(c: Context) = sp(c).getInt("fx", 24)
+    fun floatY(c: Context) = sp(c).getInt("fy", 320)
+    fun setFloatPos(c: Context, x: Int, y: Int) = sp(c).edit().putInt("fx", x).putInt("fy", y).apply()
+
+    /** 0 = native, 1 = 1080p, 2 = 720p, 3 = 4K */
     fun quality(c: Context) = sp(c).getInt("quality", 1)
     fun setQuality(c: Context, v: Int) = sp(c).edit().putInt("quality", v).apply()
 

@@ -47,6 +47,7 @@ class RecordService : Service() {
     private var stopping = false
     private var useMic = false
     private var usePhone = false
+    private var floating: FloatingControl? = null
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -64,11 +65,14 @@ class RecordService : Service() {
         when (intent?.action) {
             ACTION_START -> start(intent)
             ACTION_STOP -> stopRec()
-            ACTION_PAUSE -> { recorder?.pause(); RecState.pause(); notifyNow() }
-            ACTION_RESUME -> { recorder?.resume(); RecState.resume(); notifyNow() }
+            ACTION_PAUSE -> doPause()
+            ACTION_RESUME -> doResume()
         }
         return START_NOT_STICKY
     }
+
+    private fun doPause() { recorder?.pause(); RecState.pause(); notifyNow() }
+    private fun doResume() { recorder?.resume(); RecState.resume(); notifyNow() }
 
     private fun start(intent: Intent) {
         if (projection != null) return
@@ -101,6 +105,12 @@ class RecordService : Service() {
             override fun onStop() { handler.post { stopRec() } }
         }, handler)
 
+        if (Prefs.floating(this)) {
+            floating = FloatingControl(this,
+                onPauseToggle = { if (RecState.state == RecState.PAUSED) doResume() else if (RecState.state == RecState.RECORDING) doPause() },
+                onStop = { stopRec() }
+            ).also { it.show() }
+        }
         countdownStep()
     }
 
@@ -123,8 +133,8 @@ class RecordService : Service() {
         var w = real.widthPixels
         var h = real.heightPixels
         val shortSide = min(w, h)
-        val target = when (Prefs.quality(this)) { 1 -> 1080; 2 -> 720; else -> shortSide }
-        if (target < shortSide) {
+        val target = when (Prefs.quality(this)) { 1 -> 1080; 2 -> 720; 3 -> 2160; else -> shortSide }
+        if (target != shortSide && (target < shortSide || Prefs.quality(this) == 3)) {
             val s = target.toDouble() / shortSide
             w = (w * s).roundToInt(); h = (h * s).roundToInt()
         }
@@ -134,7 +144,7 @@ class RecordService : Service() {
         val part = File(Store.dir(this), "ProScreen_$stamp.mp4.part")
         partFile = part
         try {
-            val r = ScreenRecorder(p, fw, fh, real.densityDpi, Prefs.fps(this), useMic, usePhone, part)
+            val r = ScreenRecorder(p, fw, fh, real.densityDpi, Prefs.fps(this), useMic, usePhone, Prefs.noise(this), part)
             r.start()
             recorder = r
         } catch (e: Exception) {
@@ -179,6 +189,7 @@ class RecordService : Service() {
     private fun finish(@Suppress("UNUSED_PARAMETER") ok: Boolean) {
         stopping = true
         handler.removeCallbacksAndMessages(null)
+        floating?.hide(); floating = null
         try { projection?.stop() } catch (_: Exception) {}
         projection = null
         RecState.state = RecState.IDLE
@@ -243,6 +254,7 @@ class RecordService : Service() {
     }
 
     private fun notifyNow() {
+        floating?.update()
         try {
             getSystemService(NotificationManager::class.java).notify(NID, buildNotif())
         } catch (_: Exception) {}

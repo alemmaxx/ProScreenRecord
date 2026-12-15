@@ -22,6 +22,10 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
+import com.google.android.material.materialswitch.MaterialSwitch
+import android.content.res.ColorStateList
+import android.net.Uri
+import android.provider.Settings
 import java.io.File
 import java.util.concurrent.Executors
 
@@ -40,6 +44,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adapter: GalleryAdapter
     private var seenDone = -1
     private var lastUiState = -1
+    private var askedOverlay = false
+    private val audioIds = listOf(R.id.aNone, R.id.aMic, R.id.aPhone, R.id.aBoth)
 
     private val projLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         val data = res.data
@@ -132,6 +138,17 @@ class MainActivity : AppCompatActivity() {
                     need.add(Manifest.permission.RECORD_AUDIO)
                 if (Build.VERSION.SDK_INT >= 33 && !granted(Manifest.permission.POST_NOTIFICATIONS))
                     need.add(Manifest.permission.POST_NOTIFICATIONS)
+                if (Prefs.floating(this) && !Settings.canDrawOverlays(this) && !askedOverlay) {
+                    askedOverlay = true
+                    AlertDialog.Builder(this)
+                        .setMessage(T.t("float_q"))
+                        .setPositiveButton(T.t("open_settings")) { _, _ ->
+                            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                        }
+                        .setNegativeButton(T.t("skip")) { _, _ -> onRecordTap() }
+                        .show()
+                    return
+                }
                 if (need.isEmpty()) askProjection() else permLauncher.launch(need.toTypedArray())
             }
             RecState.SAVING -> {}
@@ -172,11 +189,28 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setAudioEnabled(on: Boolean) {
-        val g = findViewById<MaterialButtonToggleGroup>(R.id.grpAudio)
-        for (i in 0 until g.childCount) g.getChildAt(i).isEnabled = on
+        audioIds.forEach { findViewById<View>(it).isEnabled = on }
+        findViewById<View>(R.id.swNoise).isEnabled = on
+    }
+
+    private fun paintAudio() {
+        val cur = Prefs.audio(this)
+        audioIds.forEachIndexed { i, id ->
+            val b = findViewById<MaterialButton>(id)
+            val on = i == cur
+            b.backgroundTintList = ColorStateList.valueOf(getColor(if (on) R.color.accent else android.R.color.transparent))
+            b.setTextColor(getColor(if (on) R.color.bg else R.color.text))
+            b.strokeColor = ColorStateList.valueOf(getColor(if (on) R.color.accent else R.color.line))
+        }
     }
 
     // ------------------------------------------------------------------ settings
+
+    private fun bindValues(groupId: Int, ids: List<Int>, values: List<Int>, current: Int, onPick: (Int) -> Unit) {
+        val g = findViewById<MaterialButtonToggleGroup>(groupId)
+        g.check(ids[values.indexOf(current).coerceAtLeast(0)])
+        g.addOnButtonCheckedListener { _, id, checked -> if (checked) onPick(values[ids.indexOf(id)]) }
+    }
 
     private fun bind(groupId: Int, ids: List<Int>, current: Int, onPick: (Int) -> Unit) {
         val g = findViewById<MaterialButtonToggleGroup>(groupId)
@@ -185,10 +219,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupGroups() {
-        bind(R.id.grpAudio, listOf(R.id.aNone, R.id.aMic, R.id.aPhone, R.id.aBoth), Prefs.audio(this)) {
-            Prefs.setAudio(this, it)
+        audioIds.forEachIndexed { i, id ->
+            findViewById<MaterialButton>(id).setOnClickListener { Prefs.setAudio(this, i); paintAudio() }
         }
-        bind(R.id.grpQuality, listOf(R.id.qNative, R.id.q1080, R.id.q720), Prefs.quality(this)) {
+        paintAudio()
+        findViewById<MaterialSwitch>(R.id.swNoise).apply {
+            isChecked = Prefs.noise(this@MainActivity)
+            setOnCheckedChangeListener { _, on -> Prefs.setNoise(this@MainActivity, on) }
+        }
+        findViewById<MaterialSwitch>(R.id.swFloat).apply {
+            isChecked = Prefs.floating(this@MainActivity)
+            setOnCheckedChangeListener { _, on -> Prefs.setFloating(this@MainActivity, on); askedOverlay = false }
+        }
+        bindValues(R.id.grpQuality, listOf(R.id.qNative, R.id.q4k, R.id.q1080, R.id.q720), listOf(0, 3, 1, 2), Prefs.quality(this)) {
             Prefs.setQuality(this, it)
         }
         bind(R.id.grpFps, listOf(R.id.f30, R.id.f60), if (Prefs.fps(this) == 60) 1 else 0) {
@@ -210,10 +253,10 @@ class MainActivity : AppCompatActivity() {
         nav.menu.findItem(R.id.tab_settings).title = T.t("tab_settings")
 
         fun set(id: Int, k: String) { findViewById<TextView>(id).text = T.t(k) }
-        set(R.id.lblAudio, "audio"); set(R.id.audioHint, "audio_hint")
+        set(R.id.lblAudio, "audio"); set(R.id.swNoise, "noise"); set(R.id.swFloat, "float")
         set(R.id.aNone, "a_none"); set(R.id.aMic, "a_mic"); set(R.id.aPhone, "a_phone"); set(R.id.aBoth, "a_both")
         set(R.id.lblQuality, "quality"); set(R.id.qNative, "q_native")
-        findViewById<Button>(R.id.q1080).text = "1080p"; findViewById<Button>(R.id.q720).text = "720p"
+        findViewById<Button>(R.id.q4k).text = "4K"; findViewById<Button>(R.id.q1080).text = "1080p"; findViewById<Button>(R.id.q720).text = "720p"
         set(R.id.lblFps, "fps")
         findViewById<Button>(R.id.f30).text = "30"; findViewById<Button>(R.id.f60).text = "60"
         set(R.id.lblCountdown, "countdown"); set(R.id.c0, "off")
