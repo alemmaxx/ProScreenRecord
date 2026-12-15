@@ -37,6 +37,7 @@ object T {
         "top" to ("Atas" to "Top"),
         "mid" to ("Tengah" to "Middle"),
         "bottom" to ("Bawah" to "Bottom"),
+        "mute" to ("Tanpa suara" to "No sound"),
         "hide_dot" to ("Sembunyi butang stop" to "Hide stop button"),
         "corner_hint" to ("Tekan bulatan kanan bawah untuk stop" to "Tap bottom-right circle to stop"),
         "float_q" to ("Benarkan butang stop atas app lain?" to "Allow stop button over other apps?"),
@@ -87,7 +88,9 @@ object Prefs {
     fun lang(c: Context) = sp(c).getString("lang", "bm")!!
     fun setLang(c: Context, v: String) = sp(c).edit().putString("lang", v).apply()
 
-    fun audio(@Suppress("UNUSED_PARAMETER") c: Context) = A_BOTH
+    fun audio(c: Context) = if (mute(c)) A_NONE else A_BOTH
+    fun mute(c: Context) = sp(c).getBoolean("mute", false)
+    fun setMute(c: Context, v: Boolean) = sp(c).edit().putBoolean("mute", v).apply()
     fun setAudio(c: Context, v: Int) = sp(c).edit().putInt("audio", v).apply()
 
     fun noise(@Suppress("UNUSED_PARAMETER") c: Context) = true

@@ -202,6 +202,10 @@ class MainActivity : AppCompatActivity() {
             isChecked = Prefs.floating(this@MainActivity)
             setOnCheckedChangeListener { _, on -> Prefs.setFloating(this@MainActivity, on); askedOverlay = false }
         }
+        findViewById<MaterialSwitch>(R.id.swMute).apply {
+            isChecked = Prefs.mute(this@MainActivity)
+            setOnCheckedChangeListener { _, on -> Prefs.setMute(this@MainActivity, on) }
+        }
         findViewById<MaterialSwitch>(R.id.swHide).apply {
             isChecked = Prefs.hideDot(this@MainActivity)
             setOnCheckedChangeListener { _, on -> Prefs.setHideDot(this@MainActivity, on) }
@@ -243,7 +247,7 @@ class MainActivity : AppCompatActivity() {
         fun set(id: Int, k: String) { findViewById<TextView>(id).text = T.t(k) }
         set(R.id.btnCheck, "check"); set(R.id.swFloat, "float"); set(R.id.lblOvText, "ov_text"); set(R.id.lblOvPos, "ov_pos")
         set(R.id.pTop, "top"); set(R.id.pMid, "mid"); set(R.id.pBot, "bottom")
-        findViewById<EditText>(R.id.edOvText).hint = T.t("ov_hint"); set(R.id.swHide, "hide_dot")
+        findViewById<EditText>(R.id.edOvText).hint = T.t("ov_hint"); set(R.id.swHide, "hide_dot"); set(R.id.swMute, "mute")
         set(R.id.lblQuality, "quality"); set(R.id.qNative, "q_native")
         findViewById<Button>(R.id.q4k).text = "4K"; findViewById<Button>(R.id.q1080).text = "1080p"; findViewById<Button>(R.id.q720).text = "720p"
         set(R.id.lblFps, "fps")

@@ -12,6 +12,14 @@
         android:paddingEnd="18dp"
         android:paddingBottom="24dp">
 
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/swMute"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:textColor="@color/text"
+            android:textSize="14sp" />
+
         <TextView android:id="@+id/lblOvText" style="@style/Label" android:layout_width="wrap_content" android:layout_height="wrap_content" />
         <EditText
             android:id="@+id/edOvText"
