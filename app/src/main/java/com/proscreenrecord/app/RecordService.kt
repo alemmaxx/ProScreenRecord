@@ -110,10 +110,18 @@ class RecordService : Service() {
         }, handler)
 
         if (Prefs.floating(this)) {
-            floating = FloatingControl(this, onStop = {
-                recorder?.pause()   // cut the video at the tap
-                stopRec()
-            }).also { it.show() }
+            floating = FloatingControl(this,
+                onStop = {
+                    recorder?.pause()   // cut the video at the tap
+                    stopRec()
+                },
+                onPauseToggle = {
+                    when (RecState.state) {
+                        RecState.RECORDING -> doPause()
+                        RecState.PAUSED -> doResume()
+                    }
+                }
+            ).also { it.show() }
         }
         countdownStep()
     }

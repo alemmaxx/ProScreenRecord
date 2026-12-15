@@ -14,9 +14,11 @@ import android.widget.FrameLayout
 class FloatingControl(
     private val ctx: Context,
     private val onStop: () -> Unit,
+    private val onPauseToggle: () -> Unit,
 ) {
+    private var pauseIcon: android.widget.ImageView? = null
     private val wm = ctx.getSystemService(WindowManager::class.java)
-    private var root: FrameLayout? = null
+    private var root: View? = null
     private var stopped = false
 
     private fun dp(v: Int) = (v * ctx.resources.displayMetrics.density).toInt()
@@ -35,6 +37,29 @@ class FloatingControl(
     fun show() {
         if (root != null || !Settings.canDrawOverlays(ctx)) return
         val size = dp(54)
+        val row = android.widget.LinearLayout(ctx).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        // pause / resume
+        val p = FrameLayout(ctx)
+        p.addView(View(ctx).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.parseColor("#33000000"))
+                setStroke(dp(3), Color.WHITE)
+            }
+        }, FrameLayout.LayoutParams(size, size))
+        val icon = android.widget.ImageView(ctx).apply {
+            setImageResource(R.drawable.ic_pause)
+            imageTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+        }
+        p.addView(icon, FrameLayout.LayoutParams(dp(26), dp(26)).apply { gravity = Gravity.CENTER })
+        p.setOnClickListener { if (!stopped) onPauseToggle() }
+        pauseIcon = icon
+        row.addView(p, android.widget.LinearLayout.LayoutParams(size, size).apply { marginEnd = dp(14) })
+
         val r = FrameLayout(ctx)
         val ring = View(ctx).apply {
             background = GradientDrawable().apply {
@@ -51,14 +76,16 @@ class FloatingControl(
         r.setOnClickListener {
             if (!stopped) { stopped = true; onStop() }
         }
-        root = r
-        try { wm.addView(r, lp) } catch (e: Exception) { root = null }
+        row.addView(r, android.widget.LinearLayout.LayoutParams(size, size))
+        root = row
+        try { wm.addView(row, lp) } catch (e: Exception) { root = null }
         update()
     }
 
     /** Full view during countdown; faint (or hidden) while recording. */
     fun update() {
         val r = root ?: return
+        pauseIcon?.setImageResource(if (RecState.state == RecState.PAUSED) R.drawable.ic_play else R.drawable.ic_pause)
         r.alpha = when (RecState.state) {
             RecState.COUNTDOWN -> 1f
             else -> if (Prefs.hideDot(ctx)) 0.2f else 0.7f
