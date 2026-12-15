@@ -42,16 +42,20 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle assembleRelease --no-daemon --stacktrace
 
-      - run: cp app/build/outputs/apk/release/app-release.apk ProScreenRecord.apk
+      - run: |
+          cp app/build/outputs/apk/release/app-release.apk ProScreenRecord-v1.0.${{ github.run_number }}.apk
+          cp app/build/outputs/apk/release/app-release.apk ProScreenRecord.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: ProScreenRecord
-          path: ProScreenRecord.apk
+          path: ProScreenRecord-v1.0.${{ github.run_number }}.apk
 
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: ProScreenRecord 1.0.${{ github.run_number }}
-          files: ProScreenRecord.apk
+          files: |
+            ProScreenRecord-v1.0.${{ github.run_number }}.apk
+            ProScreenRecord.apk
           make_latest: true
