@@ -47,7 +47,7 @@ class VoiceFx(private val rate: Int) {
     private var gEnv = 0f
     private var gGain = 0f
     private val gEnvAtk = coef(1.0); private val gEnvRel = coef(120.0)
-    private val gOpen = coef(3.0); private val gClose = coef(90.0)
+    private val gOpen = coef(3.0); private val gClose = coef(220.0)
 
     // compressor
     private var cEnv = 0f
@@ -81,8 +81,8 @@ class VoiceFx(private val rate: Int) {
             gEnv = if (ax > gEnv) gEnvAtk * gEnv + (1 - gEnvAtk) * ax else gEnvRel * gEnv + (1 - gEnvRel) * ax
             val envDb = db(gEnv)
             val target = when {
-                envDb < -54f -> 0.08f
-                envDb < -44f -> 0.08f + (envDb + 54f) / 10f * 0.92f
+                envDb < -58f -> 0.3f
+                envDb < -46f -> 0.3f + (envDb + 58f) / 12f * 0.7f
                 else -> 1f
             }
             gGain = if (target > gGain) gOpen * gGain + (1 - gOpen) * target else gClose * gGain + (1 - gClose) * target
