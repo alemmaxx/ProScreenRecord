@@ -36,7 +36,7 @@ class RecordService : Service() {
         const val ACTION_RESUME = "resume"
         const val EXTRA_CODE = "code"
         const val EXTRA_DATA = "data"
-        private const val CHANNEL = "rec"
+        private const val CHANNEL = "rec_quiet"
         private const val NID = 7
     }
 
@@ -84,7 +84,10 @@ class RecordService : Service() {
 
         val micOk = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         val audio = Prefs.audio(this)
-        useMic = micOk && (audio == Prefs.A_MIC || audio == Prefs.A_BOTH)
+        val micBusy = try {
+            getSystemService(android.media.AudioManager::class.java).activeRecordingConfigurations.isNotEmpty()
+        } catch (e: Exception) { false }
+        useMic = micOk && !micBusy && (audio == Prefs.A_MIC || audio == Prefs.A_BOTH)
         usePhone = micOk && (audio == Prefs.A_PHONE || audio == Prefs.A_BOTH)
 
         var type = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
@@ -110,9 +113,6 @@ class RecordService : Service() {
                 recorder?.pause()   // cut the video at the tap
                 stopRec()
             }).also { it.show() }
-            if (Prefs.countdown(this) > 0 && android.provider.Settings.canDrawOverlays(this)) {
-                handler.post { Toast.makeText(this, T.t("corner_hint"), Toast.LENGTH_SHORT).show() }
-            }
         }
         countdownStep()
     }
@@ -183,7 +183,7 @@ class RecordService : Service() {
                     if (!saved) part.delete()
                 }
                 RecState.lastOk = saved
-                Toast.makeText(this, T.t(if (saved) "rec_done" else "rec_failed"), Toast.LENGTH_SHORT).show()
+                if (!saved) Toast.makeText(this, T.t("rec_failed"), Toast.LENGTH_SHORT).show()
                 finish(saved)
             }
         }.start()
@@ -218,7 +218,10 @@ class RecordService : Service() {
         val nm = getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL, "ProScreenRecord", NotificationManager.IMPORTANCE_LOW)
+                NotificationChannel(CHANNEL, "ProScreenRecord", NotificationManager.IMPORTANCE_MIN).apply {
+                    setShowBadge(false)
+                    lockscreenVisibility = Notification.VISIBILITY_SECRET
+                }
             )
         }
     }
@@ -240,7 +243,10 @@ class RecordService : Service() {
             else -> T.t("recording") + " · " + RecState.fmt(RecState.elapsedMs())
         }
         val b = NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_stat_rec)
+            .setSmallIcon(R.drawable.ic_stat_blank)
+            .setPriority(NotificationCompat.PRIORITY_MIN)
+            .setShowWhen(false)
+            .setVisibility(NotificationCompat.VISIBILITY_SECRET)
             .setContentTitle("ProScreenRecord")
             .setContentText(text)
             .setContentIntent(open)
