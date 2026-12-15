@@ -45,7 +45,6 @@ class MainActivity : AppCompatActivity() {
     private var seenDone = -1
     private var lastUiState = -1
     private var askedOverlay = false
-    private val audioIds = listOf(R.id.aNone, R.id.aMic, R.id.aPhone, R.id.aBoth)
 
     private val projLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         val data = res.data
@@ -177,7 +176,6 @@ class MainActivity : AppCompatActivity() {
             lastUiState = st
             btnRecord.setBackgroundResource(if (st == RecState.IDLE) R.drawable.rec_idle else R.drawable.rec_active)
             btnPause.visibility = if (st == RecState.RECORDING || st == RecState.PAUSED) View.VISIBLE else View.INVISIBLE
-            setAudioEnabled(st == RecState.IDLE)
         }
         btnPause.text = T.t(if (st == RecState.PAUSED) "resume" else "pause")
         btnPause.setIconResource(if (st == RecState.PAUSED) R.drawable.ic_play else R.drawable.ic_pause)
@@ -185,22 +183,6 @@ class MainActivity : AppCompatActivity() {
         if (seenDone != RecState.doneCounter) {
             seenDone = RecState.doneCounter
             if (pageGallery.visibility == View.VISIBLE) loadGallery()
-        }
-    }
-
-    private fun setAudioEnabled(on: Boolean) {
-        audioIds.forEach { findViewById<View>(it).isEnabled = on }
-        findViewById<View>(R.id.swNoise).isEnabled = on
-    }
-
-    private fun paintAudio() {
-        val cur = Prefs.audio(this)
-        audioIds.forEachIndexed { i, id ->
-            val b = findViewById<MaterialButton>(id)
-            val on = i == cur
-            b.backgroundTintList = ColorStateList.valueOf(getColor(if (on) R.color.accent else android.R.color.transparent))
-            b.setTextColor(getColor(if (on) R.color.bg else R.color.text))
-            b.strokeColor = ColorStateList.valueOf(getColor(if (on) R.color.accent else R.color.line))
         }
     }
 
@@ -219,14 +201,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupGroups() {
-        audioIds.forEachIndexed { i, id ->
-            findViewById<MaterialButton>(id).setOnClickListener { Prefs.setAudio(this, i); paintAudio() }
-        }
-        paintAudio()
-        findViewById<MaterialSwitch>(R.id.swNoise).apply {
-            isChecked = Prefs.noise(this@MainActivity)
-            setOnCheckedChangeListener { _, on -> Prefs.setNoise(this@MainActivity, on) }
-        }
         findViewById<MaterialSwitch>(R.id.swFloat).apply {
             isChecked = Prefs.floating(this@MainActivity)
             setOnCheckedChangeListener { _, on -> Prefs.setFloating(this@MainActivity, on); askedOverlay = false }
@@ -253,8 +227,7 @@ class MainActivity : AppCompatActivity() {
         nav.menu.findItem(R.id.tab_settings).title = T.t("tab_settings")
 
         fun set(id: Int, k: String) { findViewById<TextView>(id).text = T.t(k) }
-        set(R.id.lblAudio, "audio"); set(R.id.swNoise, "noise"); set(R.id.swFloat, "float")
-        set(R.id.aNone, "a_none"); set(R.id.aMic, "a_mic"); set(R.id.aPhone, "a_phone"); set(R.id.aBoth, "a_both")
+        set(R.id.audioInfo, "audio_info"); set(R.id.swFloat, "float")
         set(R.id.lblQuality, "quality"); set(R.id.qNative, "q_native")
         findViewById<Button>(R.id.q4k).text = "4K"; findViewById<Button>(R.id.q1080).text = "1080p"; findViewById<Button>(R.id.q720).text = "720p"
         set(R.id.lblFps, "fps")

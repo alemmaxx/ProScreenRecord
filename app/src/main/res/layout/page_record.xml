@@ -49,26 +49,12 @@
             xmlns:app="http://schemas.android.com/apk/res-auto" />
 
         <TextView
-            android:id="@+id/lblAudio"
-            style="@style/Label"
+            android:id="@+id/audioInfo"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content" />
-
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-            <com.google.android.material.button.MaterialButton android:id="@+id/aNone" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:layout_margin="4dp" android:textSize="13sp" android:maxLines="2" android:paddingStart="6dp" android:paddingEnd="6dp" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/aMic" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:layout_margin="4dp" android:textSize="13sp" android:maxLines="2" android:paddingStart="6dp" android:paddingEnd="6dp" />
-        </LinearLayout>
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-            <com.google.android.material.button.MaterialButton android:id="@+id/aPhone" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:layout_margin="4dp" android:textSize="13sp" android:maxLines="2" android:paddingStart="6dp" android:paddingEnd="6dp" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/aBoth" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:layout_margin="4dp" android:textSize="13sp" android:maxLines="2" android:paddingStart="6dp" android:paddingEnd="6dp" />
-        </LinearLayout>
-
-        <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/swNoise"
-            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:textColor="@color/text"
-            android:textSize="14sp" />
+            android:layout_marginTop="28dp"
+            android:gravity="center"
+            android:textColor="@color/muted"
+            android:textSize="13sp" />
     </LinearLayout>
 </ScrollView>

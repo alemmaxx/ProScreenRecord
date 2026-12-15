@@ -19,7 +19,7 @@ object T {
         "a_mic" to ("Mic" to "Mic"),
         "a_phone" to ("Bunyi Phone" to "Phone Sound"),
         "a_both" to ("Mic + Bunyi Phone" to "Mic + Phone Sound"),
-        "noise" to ("Kurangkan bunyi bising" to "Noise cancel"),
+        "audio_info" to ("Mic + Bunyi Phone · Noise cancelation" to "Mic + Phone Sound · Noise cancelation"),
         "float" to ("Butang terapung" to "Floating button"),
         "float_q" to ("Benarkan butang terapung atas app lain?" to "Allow floating button over other apps?"),
         "open_settings" to ("Buka tetapan" to "Open settings"),
@@ -69,10 +69,10 @@ object Prefs {
     fun lang(c: Context) = sp(c).getString("lang", "bm")!!
     fun setLang(c: Context, v: String) = sp(c).edit().putString("lang", v).apply()
 
-    fun audio(c: Context) = sp(c).getInt("audio", A_BOTH)
+    fun audio(@Suppress("UNUSED_PARAMETER") c: Context) = A_BOTH
     fun setAudio(c: Context, v: Int) = sp(c).edit().putInt("audio", v).apply()
 
-    fun noise(c: Context) = sp(c).getBoolean("noise", true)
+    fun noise(@Suppress("UNUSED_PARAMETER") c: Context) = true
     fun setNoise(c: Context, v: Boolean) = sp(c).edit().putBoolean("noise", v).apply()
 
     fun floating(c: Context) = sp(c).getBoolean("floating", true)
