@@ -48,7 +48,6 @@ class RecordService : Service() {
     private var useMic = false
     private var usePhone = false
     private var floating: FloatingControl? = null
-    private var revealPaused = false
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -107,19 +106,10 @@ class RecordService : Service() {
         }, handler)
 
         if (Prefs.floating(this)) {
-            floating = FloatingControl(this,
-                onReveal = {
-                    revealPaused = RecState.state == RecState.RECORDING || RecState.state == RecState.COUNTDOWN
-                    if (RecState.state == RecState.RECORDING) doPause()
-                },
-                onHide = {
-                    if (revealPaused) {
-                        revealPaused = false
-                        if (RecState.state == RecState.PAUSED) doResume()
-                    }
-                },
-                onStop = { stopRec() }
-            ).also { it.show() }
+            floating = FloatingControl(this, onStop = {
+                recorder?.pause()   // cut the video at the tap
+                stopRec()
+            }).also { it.show() }
             if (Prefs.countdown(this) > 0 && android.provider.Settings.canDrawOverlays(this)) {
                 handler.post { Toast.makeText(this, T.t("corner_hint"), Toast.LENGTH_SHORT).show() }
             }
@@ -164,7 +154,6 @@ class RecordService : Service() {
             fail(); return
         }
         RecState.begin()
-        if (revealPaused) doPause()
         notifyNow()
         handler.postDelayed(ticker, 1000)
     }

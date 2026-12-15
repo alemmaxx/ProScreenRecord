@@ -24,15 +24,16 @@ object T {
         "c_mic" to ("Mic" to "Mic"),
         "c_phone" to ("Bunyi Phone" to "Phone Sound"),
         "c_noise" to ("Noise cancelation" to "Noise cancelation"),
-        "c_float" to ("Kawalan bucu" to "Corner control"),
+        "c_float" to ("Butang stop" to "Stop button"),
         "c_notif" to ("Notifikasi" to "Notifications"),
         "c_4k" to ("4K" to "4K"),
         "c_space" to ("Ruang simpanan" to "Storage"),
         "tap_fix" to ("Tekan ✗ untuk betulkan" to "Tap ✗ to fix"),
         "free" to ("%s kosong" to "%s free"),
-        "float" to ("Kawalan bucu (ketik 2x)" to "Corner control (tap 2x)"),
-        "corner_hint" to ("Ketik 2x bucu kanan atas untuk kawalan" to "Double-tap top-right corner for controls"),
-        "float_q" to ("Benarkan kawalan bucu atas app lain?" to "Allow corner control over other apps?"),
+        "float" to ("Butang stop" to "Stop button"),
+        "hide_dot" to ("Sembunyi butang stop" to "Hide stop button"),
+        "corner_hint" to ("Tekan bulatan kanan bawah untuk stop" to "Tap bottom-right circle to stop"),
+        "float_q" to ("Benarkan butang stop atas app lain?" to "Allow stop button over other apps?"),
         "open_settings" to ("Buka tetapan" to "Open settings"),
         "skip" to ("Langkau" to "Skip"),
         "pause" to ("Jeda" to "Pause"),
@@ -88,6 +89,9 @@ object Prefs {
 
     fun floating(c: Context) = sp(c).getBoolean("floating", true)
     fun setFloating(c: Context, v: Boolean) = sp(c).edit().putBoolean("floating", v).apply()
+
+    fun hideDot(c: Context) = sp(c).getBoolean("hideDot", false)
+    fun setHideDot(c: Context, v: Boolean) = sp(c).edit().putBoolean("hideDot", v).apply()
 
     fun floatX(c: Context) = sp(c).getInt("fx", 24)
     fun floatY(c: Context) = sp(c).getInt("fy", 320)
