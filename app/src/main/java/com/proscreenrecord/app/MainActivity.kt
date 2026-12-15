@@ -37,7 +37,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var pageRecord: View
     private lateinit var pageGallery: View
     private lateinit var pageSettings: View
-    private lateinit var status: TextView
     private lateinit var timer: TextView
     private lateinit var btnRecord: ImageView
     private lateinit var btnPause: MaterialButton
@@ -81,7 +80,6 @@ class MainActivity : AppCompatActivity() {
         pageRecord = findViewById(R.id.pageRecord)
         pageGallery = findViewById(R.id.pageGallery)
         pageSettings = findViewById(R.id.pageSettings)
-        status = findViewById(R.id.status)
         timer = findViewById(R.id.timer)
         btnRecord = findViewById(R.id.btnRecord)
         btnPause = findViewById(R.id.btnPause)
@@ -89,6 +87,7 @@ class MainActivity : AppCompatActivity() {
         nav.setOnItemSelectedListener { item -> showTab(item.itemId); true }
 
         btnRecord.setOnClickListener { onRecordTap() }
+        findViewById<View>(R.id.btnCheck).setOnClickListener { showCheck() }
         btnPause.setOnClickListener {
             val act = if (RecState.state == RecState.PAUSED) RecordService.ACTION_RESUME else RecordService.ACTION_PAUSE
             startService(Intent(this, RecordService::class.java).setAction(act))
@@ -162,15 +161,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshRecordUi() {
         val st = RecState.state
-        status.text = when (st) {
-            RecState.COUNTDOWN -> String.format(T.t("starting"), RecState.countdownLeft)
-            RecState.RECORDING -> "● " + T.t("recording")
-            RecState.PAUSED -> T.t("paused")
-            RecState.SAVING -> T.t("saving")
-            else -> T.t("ready")
+        timer.text = when (st) {
+            RecState.COUNTDOWN -> RecState.countdownLeft.toString()
+            RecState.SAVING -> "…"
+            else -> RecState.fmt(RecState.elapsedMs())
         }
-        status.setTextColor(getColor(if (st == RecState.RECORDING) R.color.rec else R.color.muted))
-        timer.text = RecState.fmt(RecState.elapsedMs())
+        timer.visibility = if (st == RecState.IDLE) View.INVISIBLE else View.VISIBLE
+        timer.setTextColor(getColor(if (st == RecState.RECORDING) R.color.rec else R.color.text))
 
         if (st != lastUiState) {
             lastUiState = st
@@ -227,7 +224,7 @@ class MainActivity : AppCompatActivity() {
         nav.menu.findItem(R.id.tab_settings).title = T.t("tab_settings")
 
         fun set(id: Int, k: String) { findViewById<TextView>(id).text = T.t(k) }
-        set(R.id.audioInfo, "audio_info"); set(R.id.swFloat, "float")
+        set(R.id.btnCheck, "check"); set(R.id.swFloat, "float")
         set(R.id.lblQuality, "quality"); set(R.id.qNative, "q_native")
         findViewById<Button>(R.id.q4k).text = "4K"; findViewById<Button>(R.id.q1080).text = "1080p"; findViewById<Button>(R.id.q720).text = "720p"
         set(R.id.lblFps, "fps")
@@ -295,6 +292,69 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.empty).visibility = if (files.isEmpty()) View.VISIBLE else View.GONE
         val total = files.sumOf { it.length() }
         findViewById<TextView>(R.id.galInfo).text = String.format(T.t("count"), files.size, Store.sizeText(total))
+    }
+
+    // ------------------------------------------------------------------ check
+
+    private var checkDialog: AlertDialog? = null
+
+    private fun showCheck() {
+        checkDialog?.dismiss()
+        val pad = (20 * resources.displayMetrics.density).toInt()
+        val box = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(pad, pad / 2, pad, 0)
+        }
+        val micOk = granted(Manifest.permission.RECORD_AUDIO)
+        val notifOk = Build.VERSION.SDK_INT < 33 || granted(Manifest.permission.POST_NOTIFICATIONS)
+        val floatOk = Settings.canDrawOverlays(this)
+        val noiseHw = android.media.audiofx.NoiseSuppressor.isAvailable() ||
+            android.media.audiofx.AcousticEchoCanceler.isAvailable()
+        val real = android.util.DisplayMetrics()
+        @Suppress("DEPRECATION") windowManager.defaultDisplay.getRealMetrics(real)
+        val shortSide = minOf(real.widthPixels, real.heightPixels)
+        val longSide = maxOf(real.widthPixels, real.heightPixels)
+        val (w4, _) = ScreenRecorder.fitSize(2160, (2160L * longSide / shortSide).toInt())
+        val ok4k = w4 >= 2160
+        val free = filesDir.usableSpace
+
+        fun row(label: String, ok: Boolean, note: String? = null, fix: (() -> Unit)? = null) {
+            val tv = TextView(this).apply {
+                text = (if (ok) "✓  " else "✗  ") + label + (note?.let { "  ·  $it" } ?: "")
+                setTextColor(getColor(if (ok) R.color.accent else R.color.rec))
+                textSize = 16f
+                setPadding(0, pad / 2, 0, pad / 2)
+                if (!ok && fix != null) setOnClickListener { checkDialog?.dismiss(); fix() }
+            }
+            box.addView(tv)
+        }
+        val askMic = { permLauncherCheck.launch(arrayOf(Manifest.permission.RECORD_AUDIO)) }
+        row(T.t("c_mic"), micOk, fix = askMic)
+        row(T.t("c_phone"), micOk, fix = askMic)
+        row(T.t("c_noise"), micOk, if (noiseHw) null else "app", askMic)
+        row(T.t("c_float"), floatOk) {
+            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+        }
+        row(T.t("c_notif"), notifOk) {
+            if (Build.VERSION.SDK_INT >= 33) permLauncherCheck.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
+        }
+        row(T.t("c_4k"), ok4k, if (ok4k) null else "max ${w4}p")
+        row(T.t("c_space"), free > 1_000_000_000L, String.format(T.t("free"), Store.sizeText(free)))
+        if (!(micOk && notifOk && floatOk)) {
+            box.addView(TextView(this).apply {
+                text = T.t("tap_fix"); setTextColor(getColor(R.color.muted)); textSize = 13f
+                setPadding(0, pad / 2, 0, 0)
+            })
+        }
+        checkDialog = AlertDialog.Builder(this)
+            .setTitle(T.t("check_title"))
+            .setView(box)
+            .setPositiveButton(T.t("ok"), null)
+            .show()
+    }
+
+    private val permLauncherCheck = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        showCheck()
     }
 
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()

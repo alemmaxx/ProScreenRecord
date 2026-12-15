@@ -1,39 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:fillViewport="true">
+    android:layout_height="match_parent">
 
     <LinearLayout
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_gravity="center"
         android:gravity="center_horizontal"
-        android:orientation="vertical"
-        android:padding="22dp">
-
-        <TextView
-            android:id="@+id/status"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:textColor="@color/muted"
-            android:textSize="15sp" />
+        android:orientation="vertical">
 
         <TextView
             android:id="@+id/timer"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="20dp"
             android:fontFamily="monospace"
             android:text="00:00"
             android:textColor="@color/text"
-            android:textSize="46sp"
-            android:textStyle="bold" />
+            android:textSize="40sp"
+            android:textStyle="bold"
+            android:visibility="invisible" />
 
         <ImageView
             android:id="@+id/btnRecord"
-            android:layout_width="150dp"
-            android:layout_height="150dp"
-            android:layout_marginTop="22dp"
+            android:layout_width="160dp"
+            android:layout_height="160dp"
             android:background="@drawable/rec_idle"
             android:clickable="true"
             android:focusable="true" />
@@ -43,18 +36,17 @@
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="20dp"
             android:visibility="invisible"
-            app:icon="@drawable/ic_pause"
-            xmlns:app="http://schemas.android.com/apk/res-auto" />
-
-        <TextView
-            android:id="@+id/audioInfo"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:gravity="center"
-            android:textColor="@color/muted"
-            android:textSize="13sp" />
+            app:icon="@drawable/ic_pause" />
     </LinearLayout>
-</ScrollView>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnCheck"
+        style="@style/Widget.Material3.Button.OutlinedButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="24dp"
+        app:icon="@drawable/ic_check" />
+</FrameLayout>
