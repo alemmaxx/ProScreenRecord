@@ -61,7 +61,7 @@ class FloatingControl(
         val r = root ?: return
         r.alpha = when (RecState.state) {
             RecState.COUNTDOWN -> 1f
-            else -> if (Prefs.hideDot(ctx)) 0f else 0.4f
+            else -> if (Prefs.hideDot(ctx)) 0.2f else 0.7f
         }
     }
 

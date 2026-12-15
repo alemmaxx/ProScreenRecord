@@ -38,7 +38,7 @@ object T {
         "mid" to ("Tengah" to "Middle"),
         "bottom" to ("Bawah" to "Bottom"),
         "mute" to ("Tanpa suara" to "No sound"),
-        "hide_dot" to ("Sembunyi butang stop" to "Hide stop button"),
+        "hide_dot" to ("Butang stop pudar" to "Faint stop button"),
         "corner_hint" to ("Tekan bulatan kanan bawah untuk stop" to "Tap bottom-right circle to stop"),
         "float_q" to ("Benarkan butang stop atas app lain?" to "Allow stop button over other apps?"),
         "open_settings" to ("Buka tetapan" to "Open settings"),
@@ -96,7 +96,7 @@ object Prefs {
     fun noise(@Suppress("UNUSED_PARAMETER") c: Context) = true
     fun setNoise(c: Context, v: Boolean) = sp(c).edit().putBoolean("noise", v).apply()
 
-    fun floating(c: Context) = sp(c).getBoolean("floating", true)
+    fun floating(@Suppress("UNUSED_PARAMETER") c: Context) = true
     fun setFloating(c: Context, v: Boolean) = sp(c).edit().putBoolean("floating", v).apply()
 
     fun overlayText(c: Context) = sp(c).getString("ovText", "")!!

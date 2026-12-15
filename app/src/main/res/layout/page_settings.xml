@@ -60,13 +60,6 @@
             <Button android:id="@+id/afHome" style="@style/Seg" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" /> <Button android:id="@+id/afStay" style="@style/Seg" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
-        <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/swFloat"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:textColor="@color/text"
-            android:textSize="14sp" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/swHide"
