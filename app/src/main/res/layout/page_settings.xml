@@ -12,6 +12,26 @@
         android:paddingEnd="18dp"
         android:paddingBottom="24dp">
 
+        <TextView android:id="@+id/lblOvText" style="@style/Label" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+        <EditText
+            android:id="@+id/edOvText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/card_bg"
+            android:inputType="text"
+            android:maxLength="80"
+            android:padding="14dp"
+            android:textColor="@color/text"
+            android:textColorHint="@color/muted"
+            android:textSize="15sp" />
+
+        <TextView android:id="@+id/lblOvPos" style="@style/Label" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+        <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/grpOvPos" android:layout_width="match_parent" android:layout_height="wrap_content" app:selectionRequired="true" app:singleSelection="true">
+            <Button android:id="@+id/pTop" style="@style/Seg" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" />
+            <Button android:id="@+id/pMid" style="@style/Seg" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" />
+            <Button android:id="@+id/pBot" style="@style/Seg" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
         <TextView android:id="@+id/lblQuality" style="@style/Label" android:layout_width="wrap_content" android:layout_height="wrap_content" />
         <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/grpQuality" android:layout_width="match_parent" android:layout_height="wrap_content" app:selectionRequired="true" app:singleSelection="true">
             <Button android:id="@+id/qNative" style="@style/Seg" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" /> <Button android:id="@+id/q4k" style="@style/Seg" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" /> <Button android:id="@+id/q1080" style="@style/Seg" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" /> <Button android:id="@+id/q720" style="@style/Seg" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" />

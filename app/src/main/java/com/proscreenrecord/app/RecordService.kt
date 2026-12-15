@@ -48,6 +48,7 @@ class RecordService : Service() {
     private var useMic = false
     private var usePhone = false
     private var floating: FloatingControl? = null
+    private var textOverlay: TextOverlay? = null
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -154,6 +155,7 @@ class RecordService : Service() {
             fail(); return
         }
         RecState.begin()
+        textOverlay = TextOverlay(this).also { it.show() }
         notifyNow()
         handler.postDelayed(ticker, 1000)
     }
@@ -193,6 +195,7 @@ class RecordService : Service() {
         stopping = true
         handler.removeCallbacksAndMessages(null)
         floating?.hide(); floating = null
+        textOverlay?.hide(); textOverlay = null
         try { projection?.stop() } catch (_: Exception) {}
         projection = null
         RecState.state = RecState.IDLE

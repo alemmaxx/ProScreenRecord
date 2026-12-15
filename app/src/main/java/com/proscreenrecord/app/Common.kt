@@ -31,6 +31,12 @@ object T {
         "tap_fix" to ("Tekan ✗ untuk betulkan" to "Tap ✗ to fix"),
         "free" to ("%s kosong" to "%s free"),
         "float" to ("Butang stop" to "Stop button"),
+        "ov_text" to ("Teks pada video" to "Text on video"),
+        "ov_hint" to ("cth: www.website.com" to "e.g. www.yoursite.com"),
+        "ov_pos" to ("Kedudukan teks" to "Text position"),
+        "top" to ("Atas" to "Top"),
+        "mid" to ("Tengah" to "Middle"),
+        "bottom" to ("Bawah" to "Bottom"),
         "hide_dot" to ("Sembunyi butang stop" to "Hide stop button"),
         "corner_hint" to ("Tekan bulatan kanan bawah untuk stop" to "Tap bottom-right circle to stop"),
         "float_q" to ("Benarkan butang stop atas app lain?" to "Allow stop button over other apps?"),
@@ -89,6 +95,13 @@ object Prefs {
 
     fun floating(c: Context) = sp(c).getBoolean("floating", true)
     fun setFloating(c: Context, v: Boolean) = sp(c).edit().putBoolean("floating", v).apply()
+
+    fun overlayText(c: Context) = sp(c).getString("ovText", "")!!
+    fun setOverlayText(c: Context, v: String) = sp(c).edit().putString("ovText", v).apply()
+
+    /** 0 top, 1 middle, 2 bottom */
+    fun overlayPos(c: Context) = sp(c).getInt("ovPos", 2)
+    fun setOverlayPos(c: Context, v: Int) = sp(c).edit().putInt("ovPos", v).apply()
 
     fun hideDot(c: Context) = sp(c).getBoolean("hideDot", false)
     fun setHideDot(c: Context, v: Boolean) = sp(c).edit().putBoolean("hideDot", v).apply()

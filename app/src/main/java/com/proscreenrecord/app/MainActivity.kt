@@ -206,6 +206,19 @@ class MainActivity : AppCompatActivity() {
             isChecked = Prefs.hideDot(this@MainActivity)
             setOnCheckedChangeListener { _, on -> Prefs.setHideDot(this@MainActivity, on) }
         }
+        findViewById<EditText>(R.id.edOvText).apply {
+            setText(Prefs.overlayText(this@MainActivity))
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) {}
+                override fun onTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) {}
+                override fun afterTextChanged(e: android.text.Editable?) {
+                    Prefs.setOverlayText(this@MainActivity, e?.toString() ?: "")
+                }
+            })
+        }
+        bind(R.id.grpOvPos, listOf(R.id.pTop, R.id.pMid, R.id.pBot), Prefs.overlayPos(this)) {
+            Prefs.setOverlayPos(this, it)
+        }
         bindValues(R.id.grpQuality, listOf(R.id.qNative, R.id.q4k, R.id.q1080, R.id.q720), listOf(0, 3, 1, 2), Prefs.quality(this)) {
             Prefs.setQuality(this, it)
         }
@@ -228,7 +241,9 @@ class MainActivity : AppCompatActivity() {
         nav.menu.findItem(R.id.tab_settings).title = T.t("tab_settings")
 
         fun set(id: Int, k: String) { findViewById<TextView>(id).text = T.t(k) }
-        set(R.id.btnCheck, "check"); set(R.id.swFloat, "float"); set(R.id.swHide, "hide_dot")
+        set(R.id.btnCheck, "check"); set(R.id.swFloat, "float"); set(R.id.lblOvText, "ov_text"); set(R.id.lblOvPos, "ov_pos")
+        set(R.id.pTop, "top"); set(R.id.pMid, "mid"); set(R.id.pBot, "bottom")
+        findViewById<EditText>(R.id.edOvText).hint = T.t("ov_hint"); set(R.id.swHide, "hide_dot")
         set(R.id.lblQuality, "quality"); set(R.id.qNative, "q_native")
         findViewById<Button>(R.id.q4k).text = "4K"; findViewById<Button>(R.id.q1080).text = "1080p"; findViewById<Button>(R.id.q720).text = "720p"
         set(R.id.lblFps, "fps")
