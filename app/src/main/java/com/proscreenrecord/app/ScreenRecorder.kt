@@ -330,19 +330,42 @@ class ScreenRecorder(
         }
     }
 
+    /** Jitter buffer per source: waits until 200 ms is stored, so short delivery hiccups never become silent gaps. */
+    private class Src(val fifo: Fifo, val target: Int) {
+        var priming = true
+        fun read(dst: ShortArray, n: Int) {
+            java.util.Arrays.fill(dst, 0, n, 0)
+            if (priming) {
+                if (fifo.size >= target) priming = false else return
+            }
+            val got = fifo.take(dst, n)
+            if (got < n) priming = true
+            // keep latency steady: drop only if far too much is stored
+            if (fifo.size > target * 3) fifo.drop(fifo.size - target)
+        }
+    }
+
+    private fun rmsDb(b: ShortArray, n: Int): Float {
+        var sum = 0.0
+        for (i in 0 until n) { val v = b[i].toDouble(); sum += v * v }
+        return (20 * kotlin.math.log10(kotlin.math.sqrt(sum / n) / 32768.0 + 1e-9)).toFloat()
+    }
+
     private fun audioLoop() {
         val enc = aEnc ?: return
         val samples = CHUNK * 2
-        val fP = Fifo(RATE * 2 * 2)
-        val fM = Fifo(RATE * 2 * 2)
+        val target = RATE * 2 / 5          // 200 ms of stereo samples
+        val sP = Src(Fifo(RATE * 2 * 3), target)
+        val sM = Src(Fifo(RATE * 2 * 3), target)
         val tmp = ShortArray(4096)
         val bufP = ShortArray(samples)
         val bufM = ShortArray(samples)
         val outBuf = ShortArray(samples)
         val info = MediaCodec.BufferInfo()
-        val delayUs = 150_000L
-        val maxKeep = RATE * 2 * 6 / 10 // 0.6 s
-        val keep = RATE * 2 * 2 / 10    // 0.2 s
+        val delayUs = 200_000L             // same as the jitter buffer, keeps sound in sync with picture
+
+        var micGain = 1f
+        var phoneGain = 1f
 
         try {
             phoneRec?.startRecording()
@@ -351,29 +374,46 @@ class ScreenRecorder(
             var produced = 0L
 
             while (running) {
-                pull(phoneRec, fP, tmp, false)
-                pull(micRec, fM, tmp, micMono)
-                if (fP.size > maxKeep) fP.drop(fP.size - keep)
-                if (fM.size > maxKeep) fM.drop(fM.size - keep)
+                pull(phoneRec, sP.fifo, tmp, false)
+                pull(micRec, sM.fifo, tmp, micMono)
 
                 val due = ((nowUs() - t0 - delayUs).coerceAtLeast(0L) * RATE) / 1_000_000L
                 if (produced + CHUNK <= due) {
-                    java.util.Arrays.fill(bufP, 0); java.util.Arrays.fill(bufM, 0)
-                    if (phoneRec != null) fP.take(bufP, samples)
-                    val d0 = fx.duckGain()
-                    if (micRec != null) {
-                        fM.take(bufM, samples)
-                        fx.processMic(bufM, samples)
-                    }
-                    val d1 = if (micRec != null) fx.duckGain() else 1f
+                    if (phoneRec != null) sP.read(bufP, samples) else java.util.Arrays.fill(bufP, 0)
+                    if (micRec != null) { sM.read(bufM, samples); fx.processMic(bufM, samples) }
+                    else java.util.Arrays.fill(bufM, 0)
+
+                    // Phone sound vs. your voice:
+                    //  - phone playing and mic only hears the speaker  -> mute that echo, phone stays clean
+                    //  - you talk clearly louder than the phone        -> keep voice, lower phone a bit
+                    val pDb = if (phoneRec != null) rmsDb(bufP, samples) else -120f
+                    val mDb = if (micRec != null) rmsDb(bufM, samples) else -120f
+                    val phoneOn = pDb > -45f
+                    val talking = mDb > -38f && (!phoneOn || mDb > pDb + 4f)
+                    val micTarget = if (!phoneOn || talking) 1f else 0.12f
+                    val phoneTarget = if (phoneOn && talking) 0.6f else 1f
+                    val m0 = micGain; val p0 = phoneGain
+                    micGain = if (micTarget > micGain) micTarget else micGain + (micTarget - micGain) * 0.35f
+                    phoneGain = if (phoneTarget < phoneGain) phoneGain + (phoneTarget - phoneGain) * 0.5f
+                                else phoneGain + (phoneTarget - phoneGain) * 0.15f
+
                     for (i in 0 until samples) {
-                        val d = d0 + (d1 - d0) * i / samples
-                        val mix = (bufP[i] * d + bufM[i]) / 32768f
+                        val f = i.toFloat() / samples
+                        val mg = m0 + (micGain - m0) * f
+                        val pg = p0 + (phoneGain - p0) * f
+                        val mix = (bufP[i] * pg + bufM[i] * mg) / 32768f
                         outBuf[i] = (fx.limit(mix) * 32767f).toInt().coerceIn(-32768, 32767).toShort()
                     }
                     val pts = t0 + produced * 1_000_000L / RATE
                     produced += CHUNK
-                    val idx = enc.dequeueInputBuffer(5_000)
+
+                    // never drop a chunk: wait for the encoder instead (a dropped chunk = a gap)
+                    var idx = -1
+                    var tries = 0
+                    while (idx < 0 && tries < 20) {
+                        idx = enc.dequeueInputBuffer(5_000)
+                        if (idx < 0) { drainAudio(enc, info, false); tries++ }
+                    }
                     if (idx >= 0) {
                         val ib = enc.getInputBuffer(idx)!!
                         ib.clear()
@@ -381,7 +421,7 @@ class ScreenRecorder(
                         enc.queueInputBuffer(idx, 0, samples * 2, pts, 0)
                     }
                 } else {
-                    Thread.sleep(4)
+                    Thread.sleep(3)
                 }
                 drainAudio(enc, info, false)
             }
