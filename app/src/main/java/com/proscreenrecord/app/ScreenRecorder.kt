@@ -163,16 +163,15 @@ class ScreenRecorder(
             } catch (e: Exception) { null }
         }
         if (useMic) {
-            // Noise cancel: voice source (phone's own noise + echo filter), then plain mic as fallback.
-            val sources = if (noiseCancel)
-                listOf(MediaRecorder.AudioSource.VOICE_COMMUNICATION, MediaRecorder.AudioSource.MIC)
-            else listOf(MediaRecorder.AudioSource.MIC)
+            // Full-sounding recording source; noise filter added on top (not "phone call" mode).
+            val sources = listOf(MediaRecorder.AudioSource.MIC, MediaRecorder.AudioSource.CAMCORDER,
+                MediaRecorder.AudioSource.VOICE_COMMUNICATION)
             loop@ for (src in sources) {
-                micRec = buildMic(src, fmt(AudioFormat.CHANNEL_IN_STEREO), bufSize)
-                micMono = false
+                micRec = buildMic(src, fmt(AudioFormat.CHANNEL_IN_MONO), bufSize)
+                micMono = micRec != null
                 if (micRec == null) {
-                    micRec = buildMic(src, fmt(AudioFormat.CHANNEL_IN_MONO), bufSize)
-                    micMono = micRec != null
+                    micRec = buildMic(src, fmt(AudioFormat.CHANNEL_IN_STEREO), bufSize)
+                    micMono = false
                 }
                 if (micRec != null) break@loop
             }
@@ -361,13 +360,16 @@ class ScreenRecorder(
                 if (produced + CHUNK <= due) {
                     java.util.Arrays.fill(bufP, 0); java.util.Arrays.fill(bufM, 0)
                     if (phoneRec != null) fP.take(bufP, samples)
+                    val d0 = fx.duckGain()
                     if (micRec != null) {
                         fM.take(bufM, samples)
-                        if (noiseCancel) gate(bufM, samples)
+                        fx.processMic(bufM, samples)
                     }
+                    val d1 = if (micRec != null) fx.duckGain() else 1f
                     for (i in 0 until samples) {
-                        val s = bufP[i] + bufM[i]
-                        outBuf[i] = s.coerceIn(-32768, 32767).toShort()
+                        val d = d0 + (d1 - d0) * i / samples
+                        val mix = (bufP[i] * d + bufM[i]) / 32768f
+                        outBuf[i] = (fx.limit(mix) * 32767f).toInt().coerceIn(-32768, 32767).toShort()
                     }
                     val pts = t0 + produced * 1_000_000L / RATE
                     produced += CHUNK
@@ -392,26 +394,7 @@ class ScreenRecorder(
         } catch (_: Exception) {}
     }
 
-    private var gateGain = 1f
-
-    /** Softly lowers quiet background hiss between words. */
-    private fun gate(buf: ShortArray, n: Int) {
-        var sum = 0.0
-        for (i in 0 until n) { val v = buf[i].toDouble(); sum += v * v }
-        val rms = kotlin.math.sqrt(sum / n)
-        val target = when {
-            rms < 180 -> 0.08f
-            rms < 450 -> 0.08f + (rms.toFloat() - 180f) / 270f * 0.92f
-            else -> 1f
-        }
-        val start = gateGain
-        val end = if (target > gateGain) target else gateGain + (target - gateGain) * 0.25f
-        for (i in 0 until n) {
-            val g = start + (end - start) * i / n
-            buf[i] = (buf[i] * g).toInt().coerceIn(-32768, 32767).toShort()
-        }
-        gateGain = end
-    }
+    private val fx = VoiceFx(RATE)
 
     private fun drainAudio(enc: MediaCodec, info: MediaCodec.BufferInfo, untilEos: Boolean) {
         val deadline = System.currentTimeMillis() + 2000
