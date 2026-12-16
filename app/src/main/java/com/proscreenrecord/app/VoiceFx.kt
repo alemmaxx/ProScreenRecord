@@ -55,14 +55,14 @@ class VoiceFx(private val rate: Int) {
     // compressor
     private var cEnv = 0f
     private val cAtk = coef(6.0); private val cRel = coef(160.0)
-    private val thrDb = -30f; private val ratio = 4f; private val makeupDb = 12f
+    private val thrDb = -30f; private val ratio = 4f; private val makeupDb = 14f
 
     // auto level: keeps voice at one steady loudness (like TikTok)
     private var agcEnv = 1e-4f
     private var agcGainDb = 0f
     private val agcAvg = coef(300.0)
     private val agcMove = coef(1200.0)
-    private val agcTargetDb = -15f
+    private val agcTargetDb = -11f
 
     // duck
     private var duck = 1f
@@ -110,7 +110,7 @@ class VoiceFx(private val rate: Int) {
             agcEnv = agcAvg * agcEnv + (1 - agcAvg) * x * x
             if (gGain > 0.6f) {
                 val lvlRms = 10f * log10(agcEnv + 1e-12f)
-                val want = (agcTargetDb - lvlRms).coerceIn(-8f, 10f)
+                val want = (agcTargetDb - lvlRms).coerceIn(-8f, 14f)
                 agcGainDb = agcMove * agcGainDb + (1 - agcMove) * want
             }
             x *= fromDb(agcGainDb)
