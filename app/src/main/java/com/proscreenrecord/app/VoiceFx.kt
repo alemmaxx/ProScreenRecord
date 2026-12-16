@@ -38,10 +38,13 @@ class VoiceFx(private val rate: Int) {
 
     private fun coef(ms: Double) = exp(-1.0 / (rate * ms / 1000.0)).toFloat()
 
-    private val hp1 = highPass(90.0, 0.707)
-    private val hp2 = highPass(90.0, 0.707)
-    private val presence = peak(3500.0, 0.9, 3.0)
-    private val warmth = peak(180.0, 1.0, 1.0)
+    // TikTok-style tone: full low-mids, soft highs, no harshness
+    private val hp1 = highPass(75.0, 0.707)
+    private val hp2 = highPass(75.0, 0.707)
+    private val body = peak(110.0, 0.9, 2.0)
+    private val warmth = peak(220.0, 0.8, 4.0)
+    private val presence = peak(3000.0, 1.0, 0.5)
+    private val deHarsh = peak(6000.0, 1.0, -3.0)
 
     // gate
     private var gEnv = 0f
@@ -52,7 +55,14 @@ class VoiceFx(private val rate: Int) {
     // compressor
     private var cEnv = 0f
     private val cAtk = coef(6.0); private val cRel = coef(160.0)
-    private val thrDb = -26f; private val ratio = 3.5f; private val makeupDb = 13f
+    private val thrDb = -30f; private val ratio = 4f; private val makeupDb = 12f
+
+    // auto level: keeps voice at one steady loudness (like TikTok)
+    private var agcEnv = 1e-4f
+    private var agcGainDb = 0f
+    private val agcAvg = coef(300.0)
+    private val agcMove = coef(1200.0)
+    private val agcTargetDb = -15f
 
     // duck
     private var duck = 1f
@@ -62,7 +72,7 @@ class VoiceFx(private val rate: Int) {
     // limiter
     private var lim = 1f
     private val limRel = coef(80.0)
-    private val ceiling = 0.92f
+    private val ceiling = 0.94f
 
     private fun db(x: Float) = 20f * log10(x + 1e-9f)
     private fun fromDb(d: Float) = 10f.pow(d / 20f)
@@ -74,7 +84,7 @@ class VoiceFx(private val rate: Int) {
             var x = (buf[i] + buf[i + 1]) / 65536f   // mono, -1..1
 
             x = hp2.run(hp1.run(x))
-            x = presence.run(warmth.run(x))
+            x = deHarsh.run(presence.run(warmth.run(body.run(x))))
 
             // soft gate: quiet room hiss between words goes down
             val ax = abs(x)
@@ -95,6 +105,15 @@ class VoiceFx(private val rate: Int) {
             val over = lvl - thrDb
             val gainDb = (if (over > 0) -over * (1 - 1 / ratio) else 0f) + makeupDb
             x *= fromDb(gainDb)
+
+            // slow auto level while talking; hold during pauses
+            agcEnv = agcAvg * agcEnv + (1 - agcAvg) * x * x
+            if (gGain > 0.6f) {
+                val lvlRms = 10f * log10(agcEnv + 1e-12f)
+                val want = (agcTargetDb - lvlRms).coerceIn(-8f, 10f)
+                agcGainDb = agcMove * agcGainDb + (1 - agcMove) * want
+            }
+            x *= fromDb(agcGainDb)
 
             // voice detection for ducking (with short hold)
             if (lvl > -40f && gGain > 0.6f) talkHold = rate / 4 else if (talkHold > 0) talkHold--
